@@ -4,6 +4,7 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from exit_simulator.llm.base import AgentTurnOutput, LLMMessage
+from exit_simulator.models.exit_plan import ExtractedExitPlanMetadata
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -44,6 +45,8 @@ class MockLLMProvider:
                 proposed_decision="Follow Exit Plan escalation and continuity procedures.",
                 done_for_tick=True,
             )  # type: ignore[return-value]
+        if response_model is ExtractedExitPlanMetadata:
+            return ExtractedExitPlanMetadata()  # type: ignore[return-value]
         raise NotImplementedError(
             f"MockLLMProvider does not yet have a fixture for {response_model.__name__}."
         )

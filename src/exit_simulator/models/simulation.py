@@ -12,11 +12,15 @@ def utc_now() -> datetime:
 
 
 class RoleAssignment(BaseModel):
-    """Maps a scenario role to either a human participant or an AI agent."""
+    """Maps a scenario/exit-plan role to a human participant or AI agent with optional enrichment."""
 
     role_name: str
-    category: Literal["responsible", "supporting"]
+    category: Literal["responsible", "supporting", "exit_plan"]
     controller: Literal["human", "agent"]
+    mapped_plan_roles: list[str] = Field(default_factory=list)
+    character_profile: str | None = None
+    enrichment_objectives: list[str] = Field(default_factory=list)
+    enrichment_instructions: str = ""
 
 
 class InteractionMessage(BaseModel):
@@ -57,7 +61,7 @@ class AssumptionCheck(BaseModel):
 
 
 class OutcomeRecord(BaseModel):
-    """Records concrete decisions, escalations, and CIF status at the end of a tick."""
+    """Records concrete decisions, escalations, and CIF status at the close of a tick."""
 
     tick: int
     decision: str

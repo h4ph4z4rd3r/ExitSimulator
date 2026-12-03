@@ -31,10 +31,13 @@ class EventTick(BaseModel):
 
 
 class ResponsibleRole(BaseModel):
-    """Neutral operational role whose behavior is strictly derived from the exit plan."""
+    """Neutral operational role whose behavior is derived from the exit plan (optionally enriched)."""
 
     role: str
     description: str
+    profile: str | None = None
+    objectives: list[str] = Field(default_factory=list)
+    instructions: str = ""
 
 
 class SupportingRole(BaseModel):
@@ -55,6 +58,10 @@ class Scenario(BaseModel):
     event_timeline: list[EventTick] = Field(default_factory=list)
     responsible_roles: list[ResponsibleRole] = Field(default_factory=list)
     supporting_roles: list[SupportingRole] = Field(default_factory=list)
+    role_mappings: dict[str, str] = Field(
+        default_factory=dict,
+        description="Optional mapping from Exit Plan role names to scenario role names.",
+    )
 
     def all_role_names(self) -> list[str]:
         """Return ordered list of all responsible and supporting role names."""
