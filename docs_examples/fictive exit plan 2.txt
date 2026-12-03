@@ -1,0 +1,915 @@
+================================================================================
+DORA-CONFORME EXIT STRATEGY & EXIT PLAN
+Northbridge Bank N.V. — Payments Processing Platform (PPP)
+Versie 2.0 — 2026-06-01
+================================================================================
+
+================================================================================
+DEEL 0 — DOCUMENTBEHEER
+================================================================================
+
+Documenteigenaar:    CIO — Sarah Koster
+Versie:              2.0
+Classificatie:       Vertrouwelijk
+Goedkeuring:         Raad van Bestuur, 2026-05-15
+Volgende review:     2026-11-01
+Distributielijst:    RvB, CIO, CISO, BCM Manager, Legal Counsel, Toezichthouder
+
+Wijzigingshistorie:
+  v1.0 (2025-12-01): Initiële versie
+  v2.0 (2026-06-01): Volledige herziening conform DORA-vereisten, ToD-framework,
+                      uitbreiding scenario-logica, haalbaarheidsanalyse,
+                      ToE-gereedheid
+
+================================================================================
+DEEL 1 — INLEIDING
+================================================================================
+
+1.1 Doel
+
+Dit document beschrijft de DORA-conforme Exit Strategy en het Exit Plan voor de
+kritieke dienst Payments Processing Platform (PPP), geleverd door CloudPayTech
+Europe B.V. (hierna: "Provider").
+
+Het doel is:
+  • De continuïteit van de Critical Important Function (CIF) betalingsverwerking
+    te waarborgen bij elke vorm van exit
+  • Een volledig, uitvoerbaar en testbaar exit-pad te definiëren
+  • De organisatie in staat te stellen geordend, verstoord of gedwongen de
+    dienstverlening te beëindigen
+  • Te voldoen aan DORA-vereisten voor exit-strategieën, substitutie,
+    testbaarheid en stress-scenario's
+
+1.2 Scope
+
+De scope omvat:
+  • CIF: Betalingsverwerking (SEPA Credit Transfer, SEPA Instant, Cross-border)
+  • Provider: CloudPayTech Europe B.V.
+  • Contractnummer: CPT-NB-2023-0047
+  • Contractlooptijd: 2023-01-01 t/m 2027-12-31
+  • Jaarlijkse contractwaarde: € 1.200.000
+
+Buiten scope: interne IT-systemen die niet direct afhankelijk zijn van Provider.
+
+1.3 Documentstructuur
+
+  Deel 1: Inleiding
+  Deel 2: Exit Strategy (design)
+  Deel 3: BCM — Onmiddellijke Continuïteit (scheiding BCM vs. Transitie)
+  Deel 4: Runbook — Operationeel Exit Stappenplan (scenario-specifiek)
+  Deel 5: Test of Effectiveness (ToE) Gereedheid
+  Bijlagen: Beslisboom, checklists, rechtenregister
+
+================================================================================
+DEEL 2 — EXIT STRATEGY (DESIGN)
+================================================================================
+
+2.1 Exit Triggers
+
+De volgende triggers activeren de exit-procedure. Elke trigger heeft een
+meetbare drempel en een verantwoordelijke voor detectie.
+
+  Trigger                         Drempel / Criterium                    Detectie door
+  ─────────────────────────────── ────────────────────────────────────── ──────────────
+  SLA-schending                   Beschikbaarheid < 99,5% gedurende     Service Manager
+                                  3 opeenvolgende maanden OF
+                                  ≥ 5 P1-incidenten in 6 maanden
+  DORA-non-compliance             Provider voldoet niet aan DORA-       Compliance
+                                  vereisten na 60 dagen remediation
+  Materieel beveiligingsincident  Datalek > 10.000 records OF           CISO
+                                  ongeautoriseerde toegang tot CIF
+  Insolventie                     Aanvraag surseance/faillissement       Legal Counsel
+                                  OF credit rating < BB-
+  Sancties                        Provider op EU/VN/OFAC sanctielijst   Compliance
+  Regulatorische aanwijzing       Formele aanwijzing door toezichthouder Compliance
+  Onvoldoende herstelvermogen     RPO > 1 uur OF RTO > 4 uur na         BCM Manager
+                                  2 opeenvolgende incidenten
+
+2.2 Rollen & Verantwoordelijkheden (RACI)
+
+  Activiteit            Contract Exit    CIF      Legal  Security BCM     Arch.   Finance
+                        Owner    Mgr     Owner    Coun-  Lead     Mgr     Lead    Lead
+                                         Paym.    sel
+  ───────────────────── ──────── ─────── ──────── ────── ──────── ─────── ─────── ───────
+  Exit-besluit nemen      A      R       C        C      I        C       I       C
+  Exit activeren          A      R       I        I      I        R       I       I
+  CIF-continuïteit        C      I       A        I      C        R       C       I
+  Data-extractie          I      C       I        C      A        I       R       I
+  Migratie uitvoeren      C      A       C        I      C        I       R       C
+  Provider-communicatie   I      R       I        A      I        I       I       I
+  Regulatorische melding  A      I       I        R      I        I       I       I
+  Kosten-monitoring       C      C       I        I      I        I       I       A
+  Post-exit review        A      R       C        C      C        C       C       C
+
+  A = Accountable, R = Responsible, C = Consulted, I = Informed
+
+Rollen:
+  Contract Owner: A. van Dongen
+  Exit Manager:   R. Anand
+  CIF Owner:      S de Vries
+  CIO:            S. Koster
+  Security Lead:  K. de Wit
+  Legal Counsel:  T. van Dijk
+  BCM Manager:    L. Dekker
+
+Escalatiepad:
+  Niveau 1: Contract Owner → CIO (operationele blokkades)
+  Niveau 2: CIO → Raad van Bestuur (strategische beslissingen, budgetoverschrijding > 20%)
+  Niveau 3: CIO → Toezichthouder (CIF-onderbreking > tolerantie, regulatorische implicaties)
+
+CIF-stakeholder escalatie:
+  CIF Owner Payments rapporteert direct aan CIO bij:
+  • Transactieverwerking < 80% van normaal volume
+  • Foutpercentage > 2% van transacties
+  • Vertraging > 30 minuten op batch-settlement
+
+2.3 Critical Important Function (CIF) — Identificatie & Impact
+
+CIF: Betalingsverwerking
+
+Subfuncties:
+  • SEPA Credit Transfer (dagelijks volume: ~45.000 transacties, € 120M)
+  • SEPA Instant (dagelijks volume: ~12.000 transacties, € 35M)
+  • Cross-border betalingen (dagelijks volume: ~3.000 transacties, € 80M)
+
+Maximale verstoringstolerantie (Impact Tolerance): 4 uur
+
+Impact bij onderbreking:
+  • Klantimpact: ~180.000 retail- en zakelijke klanten kunnen geen betalingen
+    uitvoeren. Verwachte klachtenstroom: 2.000+ per uur na 2 uur storing.
+  • Financiële impact: geschat omzetverlies € 450.000 per uur (gemiste
+    transactieopbrengsten + boetes clearing houses)
+  • Downstream systemen: Treasury Management, Reconciliation Engine,
+    Regulatory Reporting (SWIFT gpi, DNB-rapportages) worden direct geraakt
+  • Reputatieschade: media-aandacht verwacht na > 2 uur publieke storing
+  • Regulatorische impact: DNB-melding verplicht bij CIF-onderbreking > 4 uur
+
+Exit-doelstellingen gekoppeld aan CIF-continuïteit:
+  Doelstelling                          CIF-koppeling
+  ───────────────────────────────────── ─────────────────────────────────────────
+  Geen dataverlies bij transacties      Waarborgt integriteit SEPA/Cross-border
+  Continuïteit binnen 4 uur            Voorkomt overschrijding impact tolerance
+  Volledige migratie binnen 30 dagen   Herstelt nominale CIF-capaciteit
+  Minimaal 60% verwerkingscapaciteit   Waarborgt core SEPA CT tijdens transitie
+    tijdens transitiefase
+
+2.4 Scenario's & Scenario-specifieke Beslislogica
+
+Drie exit-scenario's worden onderscheiden. Elk scenario heeft eigen
+beslislogica, andere aannames en een ander risicoprofiel.
+
+─── SCENARIO A — GEORDENDE EXIT ───
+
+  Voorwaarde:      Volledige provider-coöperatie, contractuele medewerking
+  Trigger:         Strategische heroverweging, contract-einde, vervanging
+  Tijdlijn:        30 dagen
+  Aannames:        Provider levert alle data, API-toegang blijft actief,
+                   personeel beschikbaar voor kennisoverdracht
+  Beslislogica:
+    1. Migratievoorbereiding (dag 1-5): architectuur-mapping, data-export start
+    2. Parallelle verwerking (dag 5-14): shadow-processing bij alternatief
+    3. Validatie & cutover (dag 14-25): functionele tests, volume-ramp
+    4. Contractuele beëindiging (dag 25-30): offboarding, certificaten intrekken
+  Wat faalt eerst:  Mapping van propriëtaire formaten (verwacht 3-5 dagen extra)
+  Aanname die breekt: Als provider kennisoverdracht beperkt → escalatie naar Scenario B
+
+─── SCENARIO B — STRESS EXIT ───
+
+  Voorwaarde:      Beperkte provider-coöperatie, vertragingen, gedeeltelijke
+                   data-toegang
+  Trigger:         SLA-schending, beveiligingsincident, compliance-falen
+  Tijdlijn:        45-60 dagen (verlengd door beperkte coöperatie)
+  Aannames:        API-toegang kan beperkt worden, provider beantwoordt vragen
+                   met vertraging (SLA +5 werkdagen), geen actieve sabotage
+  Beslislogica:
+    1. Onmiddellijk: BCM-modus activeren, fallback-engine inschakelen
+    2. Dag 1-3: Juridische sommatie aan provider (contractuele verplichtingen)
+    3. Dag 1-7: Data-extractie via API met verhoogde frequentie, parallel
+       forensische kopie via data-vault
+    4. Dag 7-21: Onboarding alternatieve provider (versneld track)
+    5. Dag 21-45: Migratie met beperkte provider-ondersteuning
+    6. Dag 45-60: Buffer voor onvoorziene blokkades
+  Wat faalt eerst:  Data-extractie via API (rate-limits, mogelijke blokkering)
+  Wat verandert:    Fallback-engine neemt primaire verwerking over;
+                    juridisch team actief; kosten +40%; doorlooptijd +100%
+  Aanname die breekt: Als provider API volledig blokkeert → escalatie naar
+                      Scenario C + juridische procedure
+
+─── SCENARIO C — CRISIS EXIT ───
+
+  Voorwaarde:      Geen provider-coöperatie, acuut risico (insolventie,
+                   sancties, catastrophale storing)
+  Trigger:         Insolventie, sancties, regulatorische aanwijzing
+  Tijdlijn:        Onbepaald (BCM-modus totdat migratie voltooid)
+  Aannames:        Provider is niet bereikbaar of niet bereid tot medewerking.
+                   Alle data moet via eigen middelen (data-vault, backups)
+                   worden veiliggesteld. Contractuele rechten worden juridisch
+                   afgedwongen.
+  Beslislogica:
+    1. Uur 0-1: Crisis-team activeren, BCM Manager neemt leiding
+    2. Uur 0-4: Fallback-engine activeren voor core SEPA CT
+    3. Uur 0-4: Data-vault valideren, laatste export controleren
+    4. Dag 1-3: Juridische stappen (beslag, noodprocedure), regulator informeren
+    5. Dag 1-14: Alternatieve provider activeren via pre-positioned contract
+    6. Dag 14+: Migratie op basis van eigen data, zonder provider-ondersteuning
+  Wat faalt eerst:  Cross-border betalingen (complexste formaten, meeste
+                    provider-afhankelijkheid)
+  Wat verandert:    SEPA Instant wordt tijdelijk opgeschort; alleen SEPA CT
+                    via fallback-engine; volledige juridische mobilisatie;
+                    kosten +120%; tijdlijn onvoorspelbaar
+  Aanname die breekt: Als data-vault incompleet (> 24 uur oud) →
+                      potentieel dataverlies, handmatige reconciliatie nodig
+
+2.5 Tijdlijnen vs. Verstoringstolerantie — Formele Vergelijking
+
+  Fase              Scenario A    Scenario B    Scenario C    Tolerantie
+  ───────────────── ──────────── ──────────── ──────────── ────────────
+  Stabilisatie      0-2 uur       0-4 uur       0-4 uur       4 uur (MAX)
+  (CIF-continuïteit)
+  Transitie         1-14 dagen    7-45 dagen    14-60+ dagen  n.v.t.
+  Volledige exit    14-30 dagen   45-60 dagen   60-90+ dagen  n.v.t.
+
+Analyse:
+  • Scenario A: Stabilisatiefase (2 uur) valt ruim BINNEN tolerantie (4 uur). ✅
+  • Scenario B: Stabilisatiefase (4 uur) raakt de GRENS van tolerantie. ⚠️
+    Mitigatie: Fallback-engine wordt preventief geactiveerd bij trigger-detectie
+    (vóór formele exit-activatie) om stabilisatietijd te reduceren tot < 2 uur.
+  • Scenario C: Stabilisatiefase (4 uur) raakt de GRENS van tolerantie. ⚠️
+    Mitigatie: Fallback-engine draait continu in hot-standby. Bij crisis-trigger
+    wordt binnen 15 minuten overgeschakeld naar fallback-verwerking.
+    Degradatiemodus: alleen SEPA CT, volume beperkt tot 70% van nominaal.
+
+Stressed timeline analyse (worst-case per scenario):
+  • Scenario B worst-case: stabilisatie 6 uur (API-vertraging + fallback-opstart)
+    → OVERSCHRIJDING tolerantie met 2 uur
+    → Mitigatie: Pre-warmed fallback-engine (hot-standby) reduceert opstarttijd
+      naar < 30 minuten. Restrisico: als ook fallback faalt → Scenario C logica.
+  • Scenario C worst-case: stabilisatie 8 uur (data-vault verouderd, fallback
+    vereist handmatige configuratie)
+    → OVERSCHRIJDING tolerantie met 4 uur
+    → Mitigatie: Data-vault wordt elk uur gesynchroniseerd (ipv dagelijks).
+      Fallback-configuratie wordt wekelijks gevalideerd.
+    → Predefined beslissing: bij verwachte overschrijding > 4 uur:
+      CIO informeert RvB en DNB proactief, degradatiemodus wordt geaccepteerd,
+      SEPA Instant en Cross-border worden opgeschort totdat stabiliteit hersteld.
+
+2.6 Kosten & Resources
+
+Totale geschatte kosten per scenario:
+
+  Kostenpost                    Scenario A    Scenario B    Scenario C
+  ───────────────────────────── ──────────── ──────────── ────────────
+  Migratie & technisch          € 180.000     € 250.000     € 350.000
+  Juridisch                     € 20.000      € 80.000      € 200.000
+  Alternatieve provider setup   € 120.000     € 150.000     € 180.000
+  Personeel (extra FTE)         € 80.000      € 120.000     € 200.000
+  Buffer onvoorzien (15%)       € 60.000      € 90.000      € 140.000
+  ───────────────────────────── ──────────── ──────────── ────────────
+  TOTAAL                        € 460.000     € 690.000     € 1.070.000
+
+Resource-inzet:
+  • Scenario A: 4 FTE dedicated, 6 FTE parttime (30 dagen)
+  • Scenario B: 6 FTE dedicated, 8 FTE parttime (60 dagen)
+  • Scenario C: 8 FTE dedicated + extern juridisch team (90+ dagen)
+
+Interne validatie: Kostenschattingen zijn gebaseerd op de migratie-ervaring
+van het Core Banking Platform project (2024), gecorrigeerd voor complexiteit
+van betalingsverwerking. Finance Lead heeft schattingen gereviewd.
+
+2.7 Aannames-register
+
+  Nr  Aanname                              Scenario  Faalcondities               Fallback bij falen
+  ──  ───────────────────────────────────── ──────── ─────────────────────────── ───────────────────────────────
+  A1  Provider verleent volledige           A        Weigering, vertraging       Escalatie → Scenario B
+      medewerking aan kennisoverdracht                > 10 werkdagen
+  A2  API-toegang blijft beschikbaar        A, B     Rate-limiting, blokkering,  Data-vault als primaire bron;
+      tijdens exit-periode                           provider schakelt uit       juridische sommatie
+  A3  Data-vault bevat actuele data         B, C     Export > 24 uur oud,        Verhoog sync-frequentie naar
+      (max 1 uur veroudering)                        corruptie, incompleet       elk uur; forensische extractie
+  A4  Alternatieve provider kan binnen      A, B     Onboarding duurt > 14 dgn,  Verlengde fallback-engine
+      14 dagen onboarden                             capaciteitsproblemen        periode; tweede alternatief
+  A5  Interne fallback-engine kan SEPA      B, C     Engine niet operationeel,   Handmatige batch-verwerking;
+      CT verwerken op 70% capaciteit                 performance-issues          degradatie naar 40% capaciteit
+  A6  Personeel (4-8 FTE) is beschikbaar    Alle     Ziekte, vertrek, conflicte- Externe inhuur (raamcontract
+      voor exit-uitvoering                           rende prioriteiten          met Deloitte ICT)
+  A7  Contractuele rechten (step-in, data   B, C     Juridische betwisting,      Noodprocedure rechtbank;
+      access, audit) zijn afdwingbaar                jurisdictieconflict         voorlopige voorziening
+
+2.8 Provider-afhankelijkheden & Bottleneck-analyse
+
+Afhankelijkheden:
+  • API-sleutels en authenticatiecertificaten (verlooptermijn: 90 dagen)
+  • Propriëtaire message-formaten (CloudPay XML v3.2, geen publieke documentatie)
+  • Audit-logs en transactiehistorie (retentie: 7 jaar conform contract)
+  • Routing-configuraties (SWIFT BIC-mapping, correspondentbank-netwerk)
+  • Operationele kennis bij provider-personeel (mapping-regels, uitval-handling)
+
+Bottleneck-analyse:
+  Bottleneck                        Criticiteit   Mitigatie
+  ────────────────────────────────── ──────────── ────────────────────────────
+  Propriëtaire formaat-conversie    HOOG          Reverse-engineering mapping
+                                                  engine (80% gereed);
+                                                  escalatie naar provider voor
+                                                  documentatie
+  API rate-limits bij bulk-export   MIDDEN        Parallel extractie via
+                                                  meerdere API-endpoints;
+                                                  data-vault als alternatief
+  SWIFT routing-kennis              HOOG          Interne kennisborging bij
+                                                  2 medewerkers; documentatie
+                                                  in exit-kennisbank
+  Provider single point of failure  HOOG          Redundante contactpersonen;
+  (key-person dependency)                         contractuele verplichting
+                                                  tot backup-contactpersoon
+
+2.9 Substitutie & Re-integratie Haalbaarheidsanalyse
+
+Dit is een haalbaarheidsanalyse, geen aanname.
+
+Optie 1: Substitutie naar alternatieve provider
+  Haalbaarheid:     HAALBAAR MET BEPERKINGEN
+  Rationale:        PayStream Europe biedt vergelijkbare SEPA- en Cross-border
+                    diensten. Echter: onboarding vereist ISO20022 mapping,
+                    testfase (min. 10 dagen), en regulatorische goedkeuring.
+  Beperkingen:
+    • Licentie: PayStream heeft PSD2-licentie maar geen DNB-goedkeuring voor
+      Instant Payments clearing. Verwachte doorlooptijd goedkeuring: 6-8 weken.
+    • Infrastructuur: PayStream draait op Azure (vs. AWS bij CloudPayTech).
+      Integratie vereist aanpassing van VPN-tunnels en certificaatbeheer.
+    • Skills: Interne teams hebben geen ervaring met PayStream API. Training
+      geschat op 5 werkdagen.
+
+Optie 2: Re-integratie (insourcing)
+  Haalbaarheid:     BEPERKT HAALBAAR
+  Rationale:        Northbridge heeft een interne fallback-engine (batch SEPA CT)
+                    maar deze kan geen Instant Payments of Cross-border verwerken.
+  Beperkingen:
+    • Licentie: Eigen clearing-licentie vereist (doorlooptijd: 6-12 maanden)
+    • Infrastructuur: On-premise capaciteit onvoldoende voor productievolumes
+    • Skills: 3 FTE met betalingsverwerking-expertise; minimaal 6 FTE nodig
+
+Target Operating Model (post-exit):
+  • Primaire verwerking: PayStream Europe (SEPA CT, Cross-border)
+  • Instant Payments: Tijdelijk via EBA Clearing directe aansluiting (6 weken
+    implementatie), daarna via PayStream na DNB-goedkeuring
+  • Fallback: Interne batch-engine (SEPA CT only, 70% capaciteit)
+  • Monitoring: Bestaand NOC met uitbreiding voor PayStream-integratie
+
+Minimum Viable End-State:
+  • SEPA CT operationeel via alternatieve provider OF interne engine
+  • Cross-border operationeel via alternatieve provider
+  • SEPA Instant tijdelijk opgeschort (max 8 weken)
+  • Alle transactiedata gemigreerd en gereconcilieerd
+  • Geen afhankelijkheid meer van CloudPayTech
+
+Mitigaties per constraint:
+  Constraint                      Mitigatie                           Eigenaar
+  ──────────────────────────────── ─────────────────────────────────── ──────────
+  PayStream DNB-goedkeuring        Vooraanvraag ingediend (2026-03)   Legal
+  Azure-integratie                 PoC uitgevoerd (2025-11), werkend  Arch. Lead
+  Interne skill-gap PayStream      Trainingsprogramma voorbereid      HR / CIF Own.
+  Fallback-engine capaciteit       Upgrade gepland Q3 2026            Arch. Lead
+  Clearing-licentie (insourcing)   Niet gestart — alleen als backup   Legal
+
+2.10 Alternatieve Providers — Gedetailleerde Analyse
+
+─── PAYSTREAM EUROPE (Primair alternatief) ───
+  Diensten:           SEPA CT, SEPA DD, Cross-border (SWIFT gpi)
+  SEPA Instant:       Nee (verwacht Q4 2026)
+  Licenties:          PSD2, EMI (EU), DNB-registratie aangevraagd
+  Infrastructuur:     Azure West Europe, ISO 27001, SOC2 Type II
+  Onboarding-termijn: 10-14 werkdagen (excl. Instant Payments)
+  Kosten indicatie:   € 0,08 per transactie (vs. € 0,12 bij CloudPayTech)
+  Laatste beoordeling: 2026-04-15 (fit-for-purpose: JA voor SEPA CT/Cross-border)
+  Beperkingen:        Geen Instant Payments; Azure-specifieke integratie;
+                      maximale capaciteit 80.000 transacties/dag (voldoende)
+
+─── FINROUTE CLOUD (Secundair alternatief) ───
+  Diensten:           SEPA CT, SEPA Instant, Cross-border
+  Licenties:          PSD2, volledige clearing-licentie
+  Infrastructuur:     GCP Europe, ISO 27001
+  Onboarding-termijn: 21-28 werkdagen
+  Kosten indicatie:   € 0,15 per transactie
+  Laatste beoordeling: 2026-02-01 (fit-for-purpose: JA, maar duurder)
+  Beperkingen:        Langere onboarding; hogere kosten; beperkte track record
+                      in Nederlandse markt
+
+─── SWIFTEDGE PAYMENTS (Nood-alternatief) ───
+  Diensten:           Cross-border only
+  Licenties:          SWIFT-lid, geen SEPA-clearing
+  Onboarding-termijn: 7 werkdagen (Cross-border only)
+  Laatste beoordeling: 2025-09-01 (fit-for-purpose: ALLEEN voor cross-border)
+
+Review-cadans en eigenaarschap:
+  • Kwartaallijkse review door Exit Manager + CIF Owner Payments
+  • Trigger voor tussentijdse review: wijziging in provider-risicoprofiel,
+    marktconsolidatie, regulatorische wijzigingen
+  • Review-output wordt vastgelegd in Alternatieve Provider Register
+
+Stress vs. geordende exit alternatieven:
+  • Geordende exit (Scenario A): PayStream Europe (voorkeur) of FinRoute Cloud
+  • Stress exit (Scenario B): PayStream Europe (versneld onboarding-track)
+  • Crisis exit (Scenario C): SwiftEdge (Cross-border) + interne fallback-engine
+    (SEPA CT) + FinRoute Cloud (versneld, parallel)
+
+Beslissingstriggers voor omschakeling:
+  • Naar PayStream: standaard bij elke exit-activatie
+  • Naar FinRoute: als PayStream onboarding > 21 dagen of capaciteitsprobleem
+  • Naar SwiftEdge: als Cross-border urgentie > 7 dagen en PayStream niet gereed
+
+2.11 Fallback & Step-in Mechanismen
+
+  • Contractueel step-in-recht (clausule 14.3 CPT-NB-2023-0047):
+    Northbridge heeft het recht om bij materiële tekortkoming de operationele
+    omgeving van Provider over te nemen of een derde partij aan te wijzen.
+    Geldigheid: bevestigd door Legal Counsel (2026-01).
+  • Interne fallback-engine:
+    Batch-verwerkingsengine voor SEPA CT. Capaciteit: 30.000 transacties/dag
+    (70% van normaal CT-volume). Geen Instant Payments, geen Cross-border.
+    Status: operationeel, maandelijkse health-check.
+  • Shadow-processing: bij alternatieve provider (PayStream) kan
+    shadow-processing worden gestart zonder productie-impact. Vereist:
+    activatie van test-API-sleutel (beschikbaar).
+  • Data-vault: dagelijkse volledige export van transactiedata, configuraties
+    en routing-tabellen. Opslag: on-premise encrypted storage (AES-256).
+    Retentie: 90 dagen rolling + 7 jaar archief.
+
+2.12 Data & Interoperabiliteit
+
+  • Formaten: ISO20022 XML (pain.001, pain.002, camt.053), JSON (intern)
+  • Mapping: CloudPay XML v3.2 → ISO20022 mapping-tabellen beschikbaar
+    (80% gevalideerd, 20% vereist handmatige controle)
+  • Validatie: Geautomatiseerde validatie-scripts (Python) voor:
+    - Structurele integriteit (XSD-validatie)
+    - Referentiële integriteit (transactie-ID matching)
+    - Volume-reconciliatie (telling + bedragen)
+  • Encryptie: TLS 1.3 (transport), AES-256 (at-rest)
+  • Interoperabiliteit: REST API (OpenAPI 3.0 spec beschikbaar),
+    SFTP voor batch-bestanden, MQ voor real-time berichten
+
+Architecturale exit-constraints:
+  • Propriëtaire message-formaten vereisen reverse-engineering
+  • Real-time MQ-integratie kan niet 1-op-1 worden gerepliceerd bij
+    alternatieve provider (vereist herarchitectuur naar REST/webhook)
+  • Certificaatketen is provider-specifiek (moet worden vervangen)
+
+2.13 Blockers, Rechten & Mitigaties
+
+─── RECHTENREGISTER ───
+
+  Recht                    Contractuele basis        Status        Bruikbaar?
+  ──────────────────────── ──────────────────────── ──────────── ──────────
+  Data-toegang             Clausule 12.1             Actief        JA
+  (alle transactiedata)
+  Audit-recht              Clausule 12.4             Actief        JA
+  Transitie-assistentie    Clausule 14.1 (180 dgn)  Actief        JA
+  Step-in-recht            Clausule 14.3             Actief        JA
+  Broncode-escrow          Clausule 15.2             Actief        ONGETEST
+  Data-portabiliteit       Clausule 12.2 (30 dgn)   Actief        JA
+  API-documentatie         Clausule 13.1             Actief        BEPERKT
+                                                                   (niet volledig)
+
+─── BLOCKERS ───
+
+  Blocker                   Status    Type                Mitigatie               Eigenaar
+  ──────────────────────── ──────── ────────────────── ──────────────────────── ──────────
+  Propriëtaire formaten    Open      Speed/cost blocker  Mapping-engine (80%     Arch. Lead
+                                     (niet exit-blocker) gereed); reverse-eng.
+                                                         + provider documentatie
+  API rate-limits bij       Partial   Speed/cost blocker  Parallel extractie +   Security
+  bulk-extractie                      (niet exit-blocker) data-vault als backup  Lead
+  Onvolledige audit-logs    Open      EXIT BLOCKER        Forensische extractie; Security
+                                                         juridische sommatie    Lead
+                                                         voor volledige logs
+  DNB-goedkeuring           Open      Speed blocker       Vooraanvraag ingediend Legal
+  PayStream Instant                   (niet exit-blocker) (doorlooptijd 6-8 wk)  Counsel
+  MQ-naar-REST herarch.     Resolved  Speed/cost blocker  Webhook-integratie     Arch. Lead
+                                                         succesvol getest
+
+Classificatie:
+  • EXIT BLOCKER: blocker die de exit zelf verhindert (geen data = geen migratie)
+  • Speed/cost blocker: blocker die de exit vertraagt of duurder maakt maar
+    niet verhindert
+  • Resolved: opgelost
+
+Stress-bestendigheid van blockers:
+  • Bij intensivering onder stress (Scenario B/C): het "onvolledige audit-logs"
+    blocker wordt kritiek omdat forensische extractie meer tijd kost zonder
+    provider-medewerking.
+  • Workaround: data-vault bevat transactiedata (niet audit-logs). Voor
+    regulatorische doeleinden kan een verklaring worden opgesteld op basis van
+    beschikbare data. Juridische procedure voor volledige logs wordt parallel
+    gestart.
+
+2.14 Fail-safe Logica — Als Exit Faalt
+
+Als de exit-uitvoering faalt of onacceptabel vertraagd raakt, treedt de
+volgende beslislogica in werking:
+
+  Conditie                                Beslissing
+  ──────────────────────────────────────── ────────────────────────────────────────
+  Stabilisatie duurt > 4 uur              CIO meldt aan RvB en DNB. Degradatie-
+  (CIF-tolerantie overschreden)           modus wordt formeel geaccepteerd.
+                                          SEPA Instant opgeschort.
+  Migratie vertraagd > 14 dagen           Exit Manager escaleert naar CIO.
+  (boven planning)                        Tweede alternatieve provider wordt
+                                          geactiveerd (FinRoute Cloud).
+  Data-extractie < 80% compleet           Security Lead activeert forensische
+  na 7 dagen                              extractie. Legal start juridische
+                                          procedure voor data-afgifte.
+  Alternatieve provider kan niet          Fallback-engine wordt verlengd als
+  binnen 30 dagen operationeel zijn       primaire verwerking. Capaciteits-
+                                          uitbreiding wordt geëvalueerd.
+  Totale exit-kosten > 150% budget        CIO legt voor aan RvB voor aanvullend
+                                          budget. Scope-reductie wordt overwogen
+                                          (bijv. Cross-border uitgesteld).
+  Exit volledig mislukt                   CIO informeert RvB en DNB. Heroverweging
+  (geen alternatief operationeel)         van provider-relatie of noodcontract
+                                          met huidige provider.
+
+================================================================================
+DEEL 3 — BCM — ONMIDDELLIJKE CONTINUÏTEIT
+================================================================================
+
+Dit deel beschrijft de maatregelen voor onmiddellijke continuïteit van de CIF,
+los van de transitie/migratie (Deel 4). BCM-maatregelen worden ALTIJD als
+eerste uitgevoerd, ongeacht het scenario.
+
+3.1 BCM-doelstelling
+
+CIF betalingsverwerking blijft operationeel binnen de impact tolerance van
+4 uur, ook als de exit-transitie weken of maanden duurt.
+
+3.2 BCM-maatregelen (gesequenceerd)
+
+  Prioriteit  Maatregel                       Doorlooptijd  Verantwoordelijke
+  ─────────── ─────────────────────────────── ──────────── ─────────────────
+  1 (EERST)   Activeer fallback-engine        0-15 min      BCM Manager
+              (SEPA CT batch)
+  2           Valideer data-vault integriteit  15-60 min     Security Lead
+  3           Activeer degradatiemodus:        0-30 min      CIF Owner
+              opschorten SEPA Instant
+              en Cross-border
+  4           Start monitoring dashboard       30-60 min     Exit Manager
+              (CIF-status, volumes, fouten)
+  5           Communicatie naar klanten         1-2 uur       Communicatie-afd.
+              (storing, verwachte duur)
+  6           Regulator informeren (als        2-4 uur       CIO / Legal
+              verwachte duur > 4 uur)
+
+3.3 Degradatiemodus
+
+Tijdens BCM-fase opereert de CIF in degradatiemodus:
+  • SEPA CT: operationeel via fallback-engine (70% capaciteit)
+  • SEPA Instant: OPGESCHORT
+  • Cross-border: OPGESCHORT
+  • Verwerkingsvenster: batch-verwerking elke 30 minuten (ipv real-time)
+  • Klantimpact: betalingen worden vertraagd maar niet verloren
+
+Acceptatiecriteria voor degradatiemodus:
+  • Goedkeuring door CIO
+  • Maximale duur: 14 dagen (daarna escalatie naar RvB)
+  • Monitoring: elk uur rapportage aan Exit Manager
+
+================================================================================
+DEEL 4 — RUNBOOK — OPERATIONEEL EXIT STAPPENPLAN
+================================================================================
+
+Dit runbook beschrijft de operationele uitvoering NADAT BCM-maatregelen
+(Deel 3) zijn geactiveerd. Het runbook verschilt per scenario.
+
+4.1 FASE 0 — VOORBEREIDING (PRE-EXIT, doorlopend)
+
+  Stap 0.1 — Exit readiness check (kwartaallijks)
+    • Controleer operationele status alternatieve providers
+    • Controleer actualiteit data-vault (< 1 uur veroudering)
+    • Controleer operationele status fallback-engine
+    • Controleer geldigheid contractuele rechten (step-in, data-toegang)
+    • Controleer beschikbaarheid personeel (exit-team)
+    • Output: Exit Readiness Rapport (aan CIO)
+
+  Stap 0.2 — Governance activeren (bij trigger-detectie)
+    • Exit Manager informeert CIO
+    • Exit War Room wordt ingericht (fysiek + virtueel)
+    • Rollen worden geactiveerd conform RACI-matrix (sectie 2.2)
+    • Communicatiekanalen worden geopend (Teams-kanaal, e-mail distributie)
+
+4.2 FASE 1 — ACTIVATIE (0–1 uur)
+
+  ─── Alle scenario's ───
+
+  Stap 1.1 — Trigger bevestigen
+    • Trigger wordt getoetst aan drempels (sectie 2.1)
+    • Legal Counsel bevestigt contractuele basis
+    • CIF Owner bevestigt impact op betalingsverwerking
+
+  Stap 1.2 — Exit formeel activeren
+    • CIO neemt exit-besluit (schriftelijk vastgelegd)
+    • BCM Manager activeert BCM-maatregelen (Deel 3)
+    • Scenario-classificatie: A, B of C (op basis van beslisboom Bijlage A)
+
+  ─── Scenario A aanvulling ───
+    • Provider wordt geïnformeerd over geordende exit
+    • Transitorische samenwerkingsovereenkomst wordt opgesteld
+
+  ─── Scenario B aanvulling ───
+    • Legal Counsel stuurt formele sommatie aan provider
+    • Security Lead start verhoogde monitoring van provider-systemen
+
+  ─── Scenario C aanvulling ───
+    • Crisis-team neemt volledige operationele leiding
+    • Regulator wordt onmiddellijk geïnformeerd
+    • Juridisch noodteam wordt ingeschakeld
+
+  Stap 1.3 — Communicatie
+    • Interne communicatie (alle afdelingen)
+    • Regulatorische notificatie (Scenario B: binnen 24 uur, Scenario C: binnen 4 uur)
+    • Provider notificatie (Scenario A: formele brief, Scenario B: sommatie,
+      Scenario C: niet van toepassing)
+
+4.3 FASE 2 — STABILISATIE (0–4 uur) → Zie Deel 3 (BCM)
+
+Verwijzing: alle stabilisatiemaatregelen zijn beschreven in Deel 3.
+Deze fase loopt parallel aan Fase 1.
+
+4.4 FASE 3 — TRANSITIE
+
+  ─── Scenario A (dag 1-14) ───
+
+  Stap 3A.1 — Migratievoorbereiding (dag 1-5)
+    • Architectuur-mapping (CloudPayTech → PayStream)
+    • Configuratie-extractie (met provider-medewerking)
+    • API-sleutels en certificaten ophalen
+
+  Stap 3A.2 — Alternatieve provider onboarden (dag 5-10)
+    • Contract activeren (PayStream)
+    • Testomgeving opzetten
+    • Shadow-processing starten
+
+  Stap 3A.3 — Migratie uitvoeren (dag 10-14)
+    • Data-import bij PayStream
+    • Configuratie-mapping en validatie
+    • Functionele validatie (1.000 testtransacties)
+    • Parallelle verwerking (2 dagen)
+
+  ─── Scenario B (dag 1-45) ───
+
+  Stap 3B.1 — Data veiligstellen (dag 1-7)
+    • API-extractie met verhoogde frequentie
+    • Data-vault valideren als backup-bron
+    • Forensische kopie van beschikbare data
+
+  Stap 3B.2 — Juridische druk (dag 1-14)
+    • Sommatie voor volledige data-afgifte
+    • Contractuele verplichtingen afdwingen
+    • Escalatie naar arbitrage indien nodig
+
+  Stap 3B.3 — Alternatieve provider onboarden (dag 7-21, versneld)
+    • PayStream versneld onboarding-track activeren
+    • Shadow-processing starten op dag 14
+
+  Stap 3B.4 — Migratie uitvoeren (dag 21-45)
+    • Migratie met beperkte provider-ondersteuning
+    • Handmatige data-validatie waar nodig
+    • Uitgebreide testfase (5.000 transacties)
+
+  ─── Scenario C (dag 1-60+) ───
+
+  Stap 3C.1 — Eigen data mobiliseren (dag 1-3)
+    • Data-vault als primaire bron
+    • Handmatige reconciliatie waar data > 1 uur oud
+    • SwiftEdge activeren voor cross-border (nood)
+
+  Stap 3C.2 — Juridische mobilisatie (dag 1-14)
+    • Noodprocedure rechtbank voor data-afgifte
+    • Beslag op provider-omgeving indien nodig
+    • Step-in-recht activeren
+
+  Stap 3C.3 — Alternatieve provider activeren (dag 1-14, parallel)
+    • FinRoute Cloud versneld activeren
+    • PayStream parallel activeren
+    • Eerste beschikbare provider wordt primair
+
+  Stap 3C.4 — Migratie (dag 14-60+)
+    • Migratie zonder provider-ondersteuning
+    • Uitgebreide handmatige validatie
+    • Gefaseerde go-live (eerst SEPA CT, dan Cross-border, dan Instant)
+
+4.5 FASE 4 — VOLLEDIGE EXIT
+
+  Stap 4.1 — Beslispunt: go/no-go
+    • Is CIF stabiel op alternatieve provider? (JA → doorgaan, NEE → escalatie)
+    • Is datamigratie ≥ 99,5% compleet? (JA → doorgaan, NEE → remediatie)
+    • Is reconciliatie afgerond? (JA → doorgaan, NEE → handmatige afhandeling)
+
+  Stap 4.2 — Contractuele beëindiging
+    • Offboarding-proces conform contract
+    • Verwijderen van alle toegangsrechten tot provider-systemen
+    • Certificaten intrekken
+    • Provider-data wissen (bevestiging opvragen)
+
+  Stap 4.3 — Data-verificatie
+    • Controle op volledigheid (alle transacties gemigreerd)
+    • Controle op integriteit (hash-verificatie)
+    • Verificatie door Security Lead (sign-off)
+    • Reconciliatie-rapport
+
+  Stap 4.4 — Post-exit review
+    • Lessons learned sessie (alle betrokkenen)
+    • Update van exit strategy (dit document)
+    • Rapportage aan RvB & toezichthouder
+    • Evaluatie van alternatieve provider performance
+    • Archivering van exit-dossier
+
+================================================================================
+DEEL 5 — TEST OF EFFECTIVENESS (ToE) GEREEDHEID
+================================================================================
+
+5.1 Testbaarheid
+
+Dit exit plan is ontworpen om testbaar te zijn via:
+  • Tabletop exercise: doorlopen van beslisboom en RACI per scenario
+  • Technische simulatie: activatie van fallback-engine, data-vault extractie,
+    shadow-processing bij alternatieve provider
+  • Gecombineerde stress-test: simulatie van Scenario C met gelijktijdig falen
+    van aannames A2 (API-blokkering) en A5 (fallback-engine performance)
+
+De testbaarheid wordt ondersteund door:
+  • Expliciet gedefinieerde beslispunten (secties 2.4, 2.14, 4.5)
+  • Meetbare triggers en drempels (sectie 2.1)
+  • Gesequenceerde acties met tijdlijnen (Deel 3, Deel 4)
+  • RACI-matrix voor verantwoordelijkheden (sectie 2.2)
+  • Aannames-register met faalcondities (sectie 2.7)
+
+5.2 Succescriteria per Testtype
+
+  Testtype                Succescriteria                          Meetbaar?
+  ──────────────────────── ────────────────────────────────────── ─────────
+  Tabletop exercise        Alle beslispunten worden doorlopen     JA
+                           zonder onopgeloste vragen. Alle
+                           rollen weten hun verantwoordelijkheid.
+                           Doorlooptijd < 4 uur simulatietijd.
+  Technische simulatie     Fallback-engine verwerkt ≥ 1.000      JA
+  (fallback-engine)        test-transacties binnen 30 min.
+                           Foutpercentage < 0,1%.
+  Technische simulatie     Data-vault export is < 1 uur oud.     JA
+  (data-vault)             Integriteitscheck slaagt (100% match).
+                           Extractie voltooid binnen 2 uur.
+  Shadow-processing test   Alternatieve provider verwerkt         JA
+                           shadow-transacties identiek aan
+                           productie (99,9% match).
+  Gecombineerde stress     CIF-continuïteit hersteld binnen      JA
+                           4 uur. Geen dataverlies. Minimaal
+                           60% verwerkingscapaciteit.
+
+5.3 Testscenario's
+
+  Test 1: Tabletop — Geordende exit (Scenario A)
+    Doel:       Valideren van beslislogica en RACI bij volledige coöperatie
+    Deelnemers: Exit Manager, CIF Owner, Legal, Architecture Lead
+    Injectie:   Trigger = contract-einde, provider coöperatief
+    Verwacht:   Soepele doorloop, geen escalaties nodig
+
+  Test 2: Tabletop — Stress exit (Scenario B)
+    Doel:       Valideren van escalatielogica en juridische stappen
+    Deelnemers: Volledig exit-team + Legal + BCM Manager
+    Injectie:   Trigger = SLA-schending, provider beperkt coöperatief,
+                API rate-limits verlaagd
+    Verwacht:   Juridische sommatie, fallback-activatie, vertraging in migratie
+
+  Test 3: Technische simulatie — Fallback-engine
+    Doel:       Valideren dat fallback-engine operationeel is
+    Methode:    1.000 test-transacties (SEPA CT) verwerken via fallback
+    Criterium:  Verwerking binnen 30 minuten, foutpercentage < 0,1%
+
+  Test 4: Technische simulatie — Data-vault extractie
+    Doel:       Valideren actualiteit en integriteit van data-vault
+    Methode:    Volledige extractie starten, vergelijken met productiedata
+    Criterium:  Veroudering < 1 uur, integriteit 100%
+
+  Test 5: Gecombineerde stress-test (Scenario C + aanname-falen)
+    Doel:       Valideren CIF-continuïteit onder extreme stress
+    Injectie:   Provider niet beschikbaar + API geblokkeerd + fallback-engine
+                op 50% capaciteit (i.p.v. 70%)
+    Criterium:  CIF hersteld binnen 4 uur (degradatiemodus), geen dataverlies
+    Deelnemers: Volledig exit-team + RvB-vertegenwoordiger
+
+5.4 Assessoren & Evaluatiemethode
+
+  Assessor                    Rol in evaluatie
+  ─────────────────────────── ──────────────────────────────────────────────
+  Internal Audit              Onafhankelijke beoordeling van testresultaten
+  CIF Owner Payments          Vakinhoudelijke validatie van CIF-continuïteit
+  BCM Manager                 Beoordeling van BCM-effectiviteit
+  Externe auditor (jaarlijks) Onafhankelijke toetsing conform DORA-vereisten
+
+Evaluatiemethode:
+  • Elke test resulteert in een Test Report met: bevindingen, score per
+    succescriterium, afwijkingen, aanbevelingen
+  • Scoring: PASS / PARTIAL PASS / FAIL per criterium
+  • Totaalscore: PASS alleen als alle criteria PASS of PARTIAL PASS
+
+5.5 Testfrequentie
+
+  • Tabletop exercise: jaarlijks (minimaal), of bij materiële wijziging
+  • Technische simulatie (fallback): halfjaarlijks
+  • Technische simulatie (data-vault): kwartaallijks
+  • Shadow-processing test: jaarlijks
+  • Gecombineerde stress-test: jaarlijks
+
+5.6 Remediation & Herontwerp
+
+Testresultaten leiden tot verplichte opvolging:
+
+  Testresultaat         Actie                               Doorlooptijd  Eigenaar
+  ───────────────────── ─────────────────────────────────── ──────────── ──────────
+  FAIL op CIF-          Onmiddellijk herontwerp van         30 dagen     CIF Owner
+  continuïteit          fallback-mechanismen
+  FAIL op data-         Verhoging sync-frequentie,          14 dagen     Security
+  integriteit           reparatie data-vault pipeline                    Lead
+  PARTIAL PASS          Remediatie-plan opstellen,          60 dagen     Exit Mgr
+                        implementeren, hertest
+  Alle criteria PASS    Geen actie, documentatie archiveren n.v.t.       Exit Mgr
+
+Herontwerp-triggers:
+  • 2 opeenvolgende FAIL-resultaten op hetzelfde criterium
+  • Wijziging in CIF-scope (nieuwe betalingstypen)
+  • Wijziging in provider-risicoprofiel
+  • Regulatorische feedback of aanwijzing
+
+Escalatiedrempels:
+  • FAIL op ≥ 2 criteria: escalatie naar CIO
+  • FAIL op CIF-continuïteit: escalatie naar RvB
+  • Geen remediatie binnen doorlooptijd: escalatie naar Internal Audit
+
+5.7 Pre-identified Failure Points
+
+Op basis van de aannames-register en bottleneck-analyse zijn de volgende
+faalpunten vooraf geïdentificeerd:
+
+  Faalpunt                           Waarschijnlijkheid  Impact    Mitigatie-ref
+  ──────────────────────────────────── ─────────────────── ──────── ────────────
+  Fallback-engine faalt bij           MIDDEN              HOOG     Sectie 2.7 (A5)
+  activatie (software-bug, config)
+  Data-vault > 24 uur verouderd       LAAG                HOOG     Sectie 2.7 (A3)
+  Provider blokkeert API actief       MIDDEN (Sc. B/C)    HOOG     Sectie 2.7 (A2)
+  PayStream onboarding vertraagd      LAAG                MIDDEN   Sectie 2.7 (A4)
+  Juridische procedure duurt > 30 dgn MIDDEN (Sc. C)      MIDDEN   Sectie 2.7 (A7)
+  Key-person uitval in exit-team      LAAG                MIDDEN   Sectie 2.7 (A6)
+
+================================================================================
+BIJLAGE A — BESLISBOOM EXIT-SCENARIO'S
+================================================================================
+
+  Trigger gedetecteerd
+    │
+    ├─ Is de trigger bevestigd door Legal Counsel?
+    │   ├─ NEE → Monitoring voortzetten, geen exit
+    │   └─ JA →
+    │       │
+    │       ├─ Is de provider coöperatief?
+    │       │   ├─ Volledig JA → SCENARIO A (geordend)
+    │       │   ├─ Beperkt → SCENARIO B (stress)
+    │       │   └─ NEE / niet bereikbaar → SCENARIO C (crisis)
+    │       │
+    │       └─ Kan het scenario escaleren?
+    │           ├─ Scenario A → B: als provider coöperatie afneemt na activatie
+    │           └─ Scenario B → C: als provider volledig stopt met medewerking
+
+================================================================================
+BIJLAGE B — CHECKLISTS
+================================================================================
+
+Exit Activatie Checklist:
+  □ Trigger bevestigd door Legal Counsel
+  □ CIO geïnformeerd en exit-besluit genomen
+  □ Exit Manager aangewezen en actief
+  □ War Room ingericht (fysiek + virtueel)
+  □ Scenario-classificatie vastgesteld (A/B/C)
+  □ BCM-maatregelen geactiveerd (Deel 3)
+  □ Regulator geïnformeerd (indien vereist)
+  □ Communicatie verzonden (intern + extern)
+
+Data-Extractie Checklist:
+  □ API-sleutels actief en gevalideerd
+  □ Export-tools beschikbaar en getest
+  □ Data-vault veroudering < 1 uur bevestigd
+  □ Validatie-scripts uitgevoerd (XSD, referentieel, volume)
+  □ Data-vault gevuld en integriteit bevestigd
+  □ Mapping-tabellen geëxporteerd
+  □ Audit-logs geëxtraheerd (of forensische procedure gestart)
+
+Post-Exit Checklist:
+  □ Alle transactiedata gemigreerd en gereconcilieerd
+  □ Geen resterende afhankelijkheid van CloudPayTech
+  □ Alle toegangsrechten ingetrokken
+  □ Certificaten ingetrokken
+  □ Provider-bevestiging van data-verwijdering ontvangen
+  □ Post-exit review uitgevoerd
+  □ Lessons learned gedocumenteerd
+  □ Exit strategy (dit document) geüpdatet
+  □ Rapportage aan RvB en toezichthouder verzonden
+  □ Exit-dossier gearchiveerd
+
+================================================================================
+EINDE DOCUMENT
+================================================================================

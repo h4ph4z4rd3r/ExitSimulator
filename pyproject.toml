@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exit-simulator"
+version = "0.1.0"
+description = "Interactive multi-agent contract exit simulator guided by exit plans with structured logging and ToE synthesis."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.1",
+    "Jinja2>=3.1",
+    "pydantic>=2.0",
+    "PyYAML>=6.0",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+pdf = [
+    "pypdf>=4.0",
+]
+
+[project.scripts]
+exit-sim = "exit_simulator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

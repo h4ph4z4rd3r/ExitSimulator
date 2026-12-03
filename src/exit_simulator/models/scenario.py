@@ -1,0 +1,68 @@
+"""Pydantic models for scenario definitions."""
+
+from datetime import datetime
+from pydantic import BaseModel, Field
+
+
+class InitialState(BaseModel):
+    """Initial operational state at scenario kickoff."""
+
+    timestamp: datetime
+    cif_status: str = Field(..., description="Initial CIF status, e.g. NORMAL or DEGRADED.")
+
+
+class SceneSetting(BaseModel):
+    """High-level framing for the simulation scenario."""
+
+    description: str
+    severity: str
+    initial_state: InitialState
+
+
+class EventTick(BaseModel):
+    """A discrete time-stepped event in the scenario timeline."""
+
+    tick: int = Field(..., ge=1)
+    label: str
+    timestamp: datetime
+    public_info: str
+    orchestrator_only_info: str = ""
+    inject_suggestions: list[str] = Field(default_factory=list)
+
+
+class ResponsibleRole(BaseModel):
+    """Neutral operational role whose behavior is strictly derived from the exit plan."""
+
+    role: str
+    description: str
+
+
+class SupportingRole(BaseModel):
+    """Stakeholder/specialist role with profile, objectives, and instructions."""
+
+    role: str
+    profile: str
+    objectives: list[str] = Field(default_factory=list)
+    instructions: str = ""
+
+
+class Scenario(BaseModel):
+    """Complete prepared simulation scenario."""
+
+    id: str
+    title: str
+    setting_the_scene: SceneSetting
+    event_timeline: list[EventTick] = Field(default_factory=list)
+    responsible_roles: list[ResponsibleRole] = Field(default_factory=list)
+    supporting_roles: list[SupportingRole] = Field(default_factory=list)
+
+    def all_role_names(self) -> list[str]:
+        """Return ordered list of all responsible and supporting role names."""
+        return [r.role for r in self.responsible_roles] + [r.role for r in self.supporting_roles]
+
+    def get_tick(self, tick_number: int) -> EventTick | None:
+        """Look up an EventTick by its tick number."""
+        for item in self.event_timeline:
+            if item.tick == tick_number:
+                return item
+        return None

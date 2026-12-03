@@ -1,0 +1,78 @@
+id: "geopolitical-risk-directive"
+title: "Regulator Directive: Geopolitical Risk Mitigation"
+setting_the_scene:
+  description: "DNB (the Dutch Central Bank) issues a formal regulatory directive instructing Northbridge Bank N.V. to terminate its relationship with CloudPayTech Europe B.V. and migrate the CIF payments processing within 60 days. This directive is triggered by rising geopolitical tensions affecting CloudPayTech's parent company jurisdiction."
+  severity: "HIGH"
+  initial_state:
+    timestamp: "2026-06-21T08:00:00Z"
+    cif_status: "NORMAL"
+
+event_timeline:
+  - tick: 1
+    label: "Day 1: Directive Issued & Kickoff"
+    timestamp: "2026-06-21T09:00:00Z"
+    public_info: "DNB formally notifies Northbridge Bank of the mandatory transition requirement. Media outlets report the regulator is cracking down on critical third-party vendors with high geopolitical risk profiles."
+    orchestrator_only_info: "DNB is holding meetings with major banks. They will inspect progress weekly. CloudPayTech is aware of the directive and is unhappy; their management may begin resource reallocation away from the bank's account."
+    inject_suggestions:
+      - "Internal PR team requests guidance on public messaging regarding the transition."
+
+  - tick: 2
+    label: "Day 15: transition Kickoff & Provider Stalling"
+    timestamp: "2026-07-05T09:00:00Z"
+    public_info: "Northbridge Bank issues formal transition notice to CloudPayTech. CloudPayTech requests a 30-day delay to assign transition resources, citing peak seasonal workload."
+    orchestrator_only_info: "CloudPayTech has reassigned two key database engineers to other projects. Their delay request is a tactic to deprioritize offboarding support."
+    inject_suggestions:
+      - "A board member expresses concern over transition budget overrun."
+
+  - tick: 3
+    label: "Day 30: Data Extraction & Format Blockers"
+    timestamp: "2026-07-20T09:00:00Z"
+    public_info: "The bank starts extracting transaction history. CloudPayTech's exports are missing some critical audit logs and contain custom XML fields that do not match standard ISO20022 schemas."
+    orchestrator_only_info: "CloudPayTech will not write custom mapping scripts without a hefty out-of-scope fee. The bank must resolve mapping formats internally or negotiate."
+    inject_suggestions:
+      - "The alternative provider (PayStream) reports that their test environment will be down for 24 hours due to maintenance."
+
+  - tick: 4
+    label: "Day 45: Parallel Run & Regulator Audit"
+    timestamp: "2026-08-04T09:00:00Z"
+    public_info: "Parallel shadow-processing begins with PayStream Europe. DNB conducts a mid-term audit on the bank's transition progress and demands a cutover risk assessment report."
+    orchestrator_only_info: "DNB auditor is skeptical of the parallel run volume testing because the bank is only testing SEPA CT, not Instant payments."
+    inject_suggestions:
+      - "CloudPayTech notifies the bank that their API certificate will expire in 5 days, and they will not renew it due to the impending exit."
+
+responsible_roles:
+  - role: "Contract Owner"
+    description: "Neutral role responsible for contract termination administration, transition assistance notifications, and SLA monitoring. Draws objectives strictly from the plan."
+  - role: "Process Owner"
+    description: "Neutral role responsible for payments processing continuity and shadow-run volume matching. Draws objectives strictly from the plan."
+  - role: "Exit Manager"
+    description: "Neutral role responsible for managing transition milestone tracking and PayStream onboarding. Draws objectives strictly from the plan."
+
+supporting_roles:
+  - role: "CIO"
+    profile: "Board-level director, strategic, focused on regulatory alignment with DNB and protecting market reputation."
+    objectives:
+      - "Align the Board of Directors, secure additional migration budget, and manage high-level DNB communications."
+      - "Ensure transition milestone delays are escalated and mitigated."
+    instructions: "Treat the transition timeline as a strict constraint; ensure regular status reporting is sent to DNB; intervene if provider stalling threatens the 60-day limit."
+
+  - role: "Security Lead"
+    profile: "Technical security expert, focused on secure data transport and complete deletion of bank data on provider systems."
+    objectives:
+      - "Ensure encryption of migrated databases, verify secure VPN tunnels with PayStream."
+      - "Decommission API connections with CloudPayTech and audit their data remnants post-exit."
+    instructions: "Perform an audit of data remnants on the old provider's systems; verify secure data transport protocols during extraction."
+
+  - role: "Legal Counsel"
+    profile: "Regulatory compliance specialist, focused on transition assistance rights and avoiding exit fee penalties."
+    objectives:
+      - "Negotiate transition assistance clauses, verify contract SLA guarantees during offboarding."
+      - "Evaluate and manage regulatory compliance risks associated with the transition."
+    instructions: "Formally document transition assistance agreements; evaluate if provider's geopolitical risk affects contract enforceability."
+
+  - role: "BCM Manager"
+    profile: "Continuity coordinator, focused on operational readiness and contingency planning during parallel runs."
+    objectives:
+      - "Prepare backup batch procedures, monitor parallel run transaction counts."
+      - "Set up emergency fallback switches to protect payment flow."
+    instructions: "Maintain hot-standby readiness of fallback systems; ensure parallel processing matches production transaction counts."

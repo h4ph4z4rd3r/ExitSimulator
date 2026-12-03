@@ -1,0 +1,49 @@
+"""Deterministic offline MockLLMProvider for testing and dry-run walkthroughs."""
+
+from typing import TypeVar
+from pydantic import BaseModel
+
+from exit_simulator.llm.base import AgentTurnOutput, LLMMessage
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class MockLLMProvider:
+    """Offline LLM provider producing deterministic, schema-valid responses."""
+
+    def generate_text(
+        self,
+        system_prompt: str,
+        messages: list[LLMMessage],
+        temperature: float = 0.2,
+    ) -> str:
+        last_user = messages[-1].content if messages else ""
+        role_hint = "Role Agent"
+        for line in system_prompt.splitlines():
+            if line.startswith("ROLE:"):
+                role_hint = line.split(":", 1)[1].strip()
+                break
+        return (
+            f"[{role_hint} - Dry Run] Reviewed situation update ({len(last_user)} chars) "
+            "against the Exit Plan procedures and ready to coordinate next steps."
+        )
+
+    def generate_structured(
+        self,
+        system_prompt: str,
+        messages: list[LLMMessage],
+        response_model: type[T],
+        temperature: float = 0.2,
+    ) -> T:
+        if response_model is AgentTurnOutput:
+            text = self.generate_text(system_prompt, messages, temperature=temperature)
+            return AgentTurnOutput(
+                message=text,
+                addressed_to=["ALL"],
+                referenced_sections=["2.1 Exit Triggers", "2.2 Rollen & Verantwoordelijkheden (RACI)"],
+                proposed_decision="Follow Exit Plan escalation and continuity procedures.",
+                done_for_tick=True,
+            )  # type: ignore[return-value]
+        raise NotImplementedError(
+            f"MockLLMProvider does not yet have a fixture for {response_model.__name__}."
+        )

@@ -1,0 +1,78 @@
+id: "payment-platform-failure"
+title: "Critical Outage & Provider Non-Cooperation"
+setting_the_scene:
+  description: "CloudPayTech Europe B.V. suffers a catastrophic database corruption causing a total outage of the SEPA Instant and Cross-border payment flows. Initially, they promise recovery in 2 hours, but as hours pass, they stop responding. The bank's CIF tolerance is 4 hours."
+  severity: "CRITICAL"
+  initial_state:
+    timestamp: "2026-06-21T08:00:00Z"
+    cif_status: "DEGRADED"
+
+event_timeline:
+  - tick: 1
+    label: "Hour 1: Outage & Initial Assessment"
+    timestamp: "2026-06-21T09:00:00Z"
+    public_info: "CloudPayTech reports database issues. SEPA Instant payments are failing. Customer support reports a 400% surge in complaints."
+    orchestrator_only_info: "CloudPayTech's engineers are struggling; a critical partition is corrupted and their backup restore is failing. They are trying to hide the severity."
+    inject_suggestions:
+      - "The regulator calls seeking an immediate status update on the outage."
+
+  - tick: 2
+    label: "Hour 3: Approaching Tolerance Boundary"
+    timestamp: "2026-06-21T11:00:00Z"
+    public_info: "CloudPayTech stops answering calls. The customer support portal goes offline. SEPA CT transactions are piling up."
+    orchestrator_only_info: "CloudPayTech has locked down communication due to legal advice. They cannot guarantee recovery today."
+    inject_suggestions:
+      - "Rumors circulate that CloudPayTech's parent company is preparing an insolvency filing."
+
+  - tick: 3
+    label: "Hour 5: Impact Tolerance Breached"
+    timestamp: "2026-06-21T13:00:00Z"
+    public_info: "4-hour CIF tolerance window is officially breached. Customers are unable to execute payments. DNB (Regulator) demands a formal incident report."
+    orchestrator_only_info: "No communication from provider. The database corruption is confirmed unrecoverable."
+    inject_suggestions:
+      - "Legal counsel warns that step-in rights might face jurisdiction challenges."
+
+  - tick: 4
+    label: "Day 3: Alternative Onboarding"
+    timestamp: "2026-06-24T09:00:00Z"
+    public_info: "The bank tries to onboard PayStream Europe. PayStream reports API rate limits and data format mapping issues."
+    orchestrator_only_info: "PayStream requires manual configuration changes because their schema does not match CloudPayTech's custom XML format."
+    inject_suggestions:
+      - "A key engineer on the migration team calls in sick."
+
+responsible_roles:
+  - role: "Contract Owner"
+    description: "Neutral role responsible for vendor contract administration and SLA oversight. Draws objectives and behaviors strictly from the exit plan."
+  - role: "Process Owner"
+    description: "Neutral role responsible for CIF operation and continuity. Draws objectives and behaviors strictly from the exit plan."
+  - role: "Exit Manager"
+    description: "Neutral role responsible for coordinating the exit migration. Draws objectives and behaviors strictly from the exit plan."
+
+supporting_roles:
+  - role: "CIO"
+    profile: "Board-level director, strategic, highly concerned with regulatory fallout, customer brand protection, and legal liability."
+    objectives:
+      - "Make final strategic decisions, approve funding, and escalate issues to the Board of Directors."
+      - "Coordinate high-level regulatory communication with DNB."
+    instructions: "Intervene if the CIF outage exceeds 2 hours; demand pro-active regulator communication; coordinate with the legal team for contract steps."
+  
+  - role: "Security Lead"
+    profile: "Operational cyber expert, cautious, forensic-minded, focused on data leakage, ransomware verification, and security controls."
+    objectives:
+      - "Assess whether the incident is a security breach or ransomware."
+      - "Verify data integrity and data-vault safety. Protect internal network."
+    instructions: "Treat as ransomware threat; secure connections to CloudPayTech immediately; verify that the data-vault is uncompromised before fallback."
+
+  - role: "Legal Counsel"
+    profile: "Risk-focused, compliance-oriented, contract-strict, cautious about invoking step-in rights."
+    objectives:
+      - "Enforce transition assistance, verify contract breaches, draft formal notices."
+      - "Assess liability and DNB compliance."
+    instructions: "Provide legal opinions on step-in right feasibility and provider insolvency risk; evaluate and verify contractual SLA breach conditions."
+
+  - role: "BCM Manager"
+    profile: "Crisis response specialist, structured, checklist-driven, focused on immediate continuity, operational recovery, and DNB notification."
+    objectives:
+      - "Activate fallback procedures, coordinate the War Room setup."
+      - "Monitor CIF status and transaction volumes, draft incident logs."
+    instructions: "Focus on SEPA CT batch fallback; sequence temporary continuity actions; enforce transaction prioritization and capacity monitoring."

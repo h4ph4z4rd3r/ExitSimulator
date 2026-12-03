@@ -1,0 +1,105 @@
+================================================================================
+SAAS AGREEMENT - PAYMENTS PROCESSING PLATFORM (PPP)
+================================================================================
+
+CONTRACT NUMBER: CPT-NB-2023-0047
+DATE OF AGREEMENT: 15 November 2022
+EFFECTIVE DATE: 1 January 2023
+
+PARTIES:
+
+1. Northbridge Bank N.V., a public limited liability company incorporated under the laws of the Netherlands, having its registered office at Zuidas 1, 1077 XX Amsterdam, registered with the Dutch Chamber of Commerce under number 12345678 (hereinafter referred to as the "Customer");
+
+and
+
+2. CloudPayTech Europe B.V., a private limited liability company incorporated under the laws of the Netherlands, having its registered office at TechPark 42, 1099 YY Amsterdam, registered with the Dutch Chamber of Commerce under number 87654321 (hereinafter referred to as the "Provider").
+
+(Customer and Provider hereinafter collectively referred to as the "Parties" and individually as a "Party")
+
+================================================================================
+BACKGROUND
+================================================================================
+A. Provider has developed and operates a proprietary cloud-based Payments Processing Platform (the "Platform" or "PPP").
+B. Customer desires to use the Platform in Software-as-a-Service (SaaS) mode for the processing of its payment transactions, specifically SEPA Credit Transfers, SEPA Instant Credit Transfers, and Cross-border payments.
+C. Provider agrees to provide access to the Platform and related services to Customer under the terms and conditions set forth in this Agreement.
+
+================================================================================
+1. DEFINITIONS
+================================================================================
+1.1 "Agreement" means this SaaS Agreement, including all its Schedules and Appendices.
+1.2 "Platform" means the Payments Processing Platform (PPP) hosted and maintained by Provider, accessible via API and web interfaces.
+1.3 "Services" means the provision of the Platform in SaaS mode, including maintenance, support, and continuous operation as defined in the SLA.
+1.4 "SLA" means the Service Level Agreement attached hereto as Schedule 1.
+1.5 "Customer Data" means all data, information, and transaction records processed by the Customer through the Platform.
+
+================================================================================
+2. SCOPE OF SERVICES
+================================================================================
+2.1 Provider grants Customer a non-exclusive, non-transferable right to access and use the Platform during the Term for its internal business operations.
+2.2 The Platform shall support the processing of:
+    - SEPA Credit Transfers
+    - SEPA Instant Payments
+    - Cross-border SWIFT payments
+2.3 Provider shall ensure the Platform complies with all applicable regulatory standards, including PSD2, GDPR, and DORA (Digital Operational Resilience Act).
+
+================================================================================
+3. TERM AND TERMINATION
+================================================================================
+3.1 This Agreement shall commence on the Effective Date (1 January 2023) and shall remain in force until 31 December 2027 (the "Initial Term").
+3.2 Either Party may terminate this Agreement upon twelve (12) months' written notice prior to the end of the Initial Term.
+3.3 Either Party may terminate this Agreement immediately in writing if the other Party commits a material breach (such as a structural SLA violation) and fails to remedy such breach within thirty (30) days of receiving written notice.
+3.4 In the event of insolvency, bankruptcy, or structural non-compliance with regulatory requirements by Provider, Customer may terminate this Agreement immediately.
+
+================================================================================
+4. FINANCIAL TERMS
+================================================================================
+4.1 The Annual Recurring Charge (ARC) for the use of the Platform is € 1,200,000 (one million two hundred thousand Euros), excluding VAT.
+4.2 The ARC includes a baseline volume of up to 20,000,000 transactions per year. Volumes exceeding this baseline will be billed at a rate of € 0.12 per additional transaction.
+4.3 Invoicing shall occur quarterly in advance. Payment terms are thirty (30) days net from the invoice date.
+
+================================================================================
+5. SERVICE LEVELS AND SUPPORT
+================================================================================
+5.1 Provider guarantees a Platform Availability of 99.95% per calendar month, excluding scheduled maintenance.
+5.2 Service Levels, including Response Times (RTO) and Recovery Point Objectives (RPO), are detailed in Schedule 1 (SLA). Specifically, RTO shall not exceed 4 hours, and RPO shall not exceed 1 hour.
+5.3 Structural SLA breaches (e.g., Availability < 99.5% for three consecutive months, or 5+ P1 incidents in six months) grant Customer the right to early termination as per Clause 3.3.
+
+================================================================================
+6. SECURITY AND DATA PROTECTION
+================================================================================
+6.1 Provider shall maintain ISO 27001 and SOC 2 Type II certifications throughout the Term.
+6.2 All Customer Data remains the exclusive property of Customer. Provider shall only process Customer Data as necessary to provide the Services.
+6.3 Customer Data shall be encrypted at rest (AES-256) and in transit (TLS 1.3 or higher).
+6.4 Data hosting and processing shall occur strictly within the European Economic Area (EEA), specifically AWS regions in Frankfurt and Dublin.
+
+================================================================================
+7. EXIT MANAGEMENT, STEP-IN, AND AUDIT RIGHTS
+================================================================================
+7.1 Data Access (Clause 12.1): Customer retains full and unrestricted access to extract Customer Data at any time via APIs and a secure data vault.
+7.2 Data Portability (Clause 12.2): Upon termination, Provider shall facilitate the transfer of Customer Data in an interoperable format within 30 days.
+7.3 Audit Rights (Clause 12.4): Customer, its auditors, and regulatory bodies (e.g., DNB, ECB) shall have the right to audit Provider's systems and processes relating to this Agreement annually or upon reasonable suspicion of non-compliance.
+7.4 API Documentation (Clause 13.1): Provider shall maintain and provide up-to-date documentation of all APIs used by the Platform.
+7.5 Transition Assistance (Clause 14.1): Provider agrees to provide all necessary exit and transition assistance for up to 180 days following termination, regardless of the reason for termination, to ensure a smooth transition to an alternative provider or in-house solution.
+7.6 Step-In Rights (Clause 14.3): In the event of a critical failure or material breach by Provider, Customer has the right to temporarily assume control of the dedicated operational environment or appoint a third party to do so, to guarantee the continuity of the Critical Important Function (CIF).
+7.7 Source Code Escrow (Clause 15.2): The source code of the Platform's proprietary elements shall be placed in escrow with a reputable European escrow agent, releasable upon Provider's insolvency.
+
+================================================================================
+8. LIABILITY AND INDEMNIFICATION
+================================================================================
+8.1 Provider's aggregate liability for direct damages arising out of this Agreement shall be capped at 200% of the Annual Recurring Charge (€ 2,400,000).
+8.2 The limitation of liability does not apply to damages caused by gross negligence, willful misconduct, breaches of confidentiality, or data breaches.
+
+================================================================================
+9. GOVERNING LAW AND JURISDICTION
+================================================================================
+9.1 This Agreement is governed by the laws of the Netherlands.
+9.2 Any disputes arising from or in connection with this Agreement shall be submitted exclusively to the competent court in Amsterdam, the Netherlands.
+
+IN WITNESS WHEREOF, the Parties have executed this Agreement by their duly authorized representatives.
+
+Northbridge Bank N.V.                           CloudPayTech Europe B.V.
+
+Signature: ______________________                 Signature: ______________________
+Name: Sarah Koster                              Name: Marcus van der Berg
+Title: Chief Information Officer                Title: Chief Executive Officer
+Date: 15 November 2022                          Date: 16 November 2022
