@@ -1,9 +1,29 @@
 """Base protocol and message types for LLM providers."""
 
-from typing import Protocol, TypeVar
+from typing import Literal, Protocol, TypeVar
 from pydantic import BaseModel, Field
 
 T = TypeVar("T", bound=BaseModel)
+
+AvatarEmotion = Literal[
+    "neutral",
+    "calm",
+    "concerned",
+    "urgent",
+    "assertive",
+    "skeptical",
+    "reassuring",
+]
+
+AvatarGesture = Literal[
+    "none",
+    "nod",
+    "explain",
+    "point_to_screen",
+    "phone_call",
+    "type_notes",
+    "warning_hand",
+]
 
 
 class LLMMessage(BaseModel):
@@ -21,6 +41,9 @@ class AgentTurnOutput(BaseModel):
     referenced_sections: list[str] = Field(default_factory=list)
     proposed_decision: str | None = None
     done_for_tick: bool = True
+    emotion: AvatarEmotion = "neutral"
+    gesture: AvatarGesture = "explain"
+    scripted_action: str | None = None
 
 
 class LLMProvider(Protocol):

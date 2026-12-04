@@ -35,6 +35,9 @@ class InteractionMessage(BaseModel):
     recipients: list[str] = Field(default_factory=lambda: ["ALL"])
     content: str
     referenced_plan_sections: list[str] = Field(default_factory=list)
+    emotion: str | None = None
+    gesture: str | None = None
+    scripted_action: str | None = None
 
 
 class Finding(BaseModel):

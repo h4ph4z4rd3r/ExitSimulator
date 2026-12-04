@@ -16,6 +16,7 @@ from exit_simulator.models.scenario import EventTick, Scenario
 from exit_simulator.models.simulation import InteractionMessage
 from exit_simulator.orchestration.engine import SimulationEngine, suggest_plan_to_scenario_mappings
 from exit_simulator.synthesis.synthesizer import Synthesizer
+from exit_simulator.unity import UnityBridgeServer, launch_unity_client
 
 console = Console()
 
@@ -179,7 +180,7 @@ def validate_scenario(scenario_path: Path) -> None:
 @click.option("--contract", "contract_path", required=False, type=click.Path(exists=True, path_type=Path))
 @click.option("--scenario", "scenario_path", required=False, type=click.Path(exists=True, path_type=Path))
 @click.option("--use-llm", is_flag=True, help="Enrich extraction via configured LLM provider (e.g. OpenAI).")
-@click.option("--provider", default="mock", show_default=True, type=click.Choice(["mock", "openai"]))
+@click.option("--provider", default=None, type=click.Choice(["mock", "openai"]), help="LLM provider ('mock' or 'openai'; defaults to EXIT_SIM_LLM_PROVIDER or 'mock').")
 def inspect_plan(
     exit_plan_path: Path,
     contract_path: Path | None,
@@ -267,11 +268,17 @@ def inspect_plan(
 @click.option("--human-role", "human_roles", multiple=True, help="Role(s) controlled by the user.")
 @click.option("--role-map", "role_maps", multiple=True, help="Map 'ExitPlanRole=ScenarioRole'.")
 @click.option("--role-profile", "role_profiles", multiple=True, help="Enrich 'Role=Character profile'.")
-@click.option("--provider", default="mock", show_default=True, type=click.Choice(["mock", "openai"]))
+@click.option("--provider", default=None, type=click.Choice(["mock", "openai"]), help="LLM provider ('mock' or 'openai'; defaults to EXIT_SIM_LLM_PROVIDER or 'mock').")
 @click.option("--model", default="gpt-4o-mini", show_default=True, help="Model name when using OpenAI.")
 @click.option("--use-llm-parse", is_flag=True, help="Also enrich Exit Plan parsing via the LLM provider.")
 @click.option("--interactive", is_flag=True, help="Interactive role mapping, selection, and War Room play.")
 @click.option("--dry-run", is_flag=True, help="Run non-interactively with MockLLMProvider.")
+@click.option("--unity-bridge", is_flag=True, help="Start WebSocket/HTTP bridge server for Unity client.")
+@click.option("--unity-host", default="127.0.0.1", show_default=True, help="Host for Unity bridge server.")
+@click.option("--unity-port", default=8765, show_default=True, type=int, help="Port for Unity bridge server.")
+@click.option("--unity-exec", type=click.Path(path_type=Path), default=None, help="Optional Unity Player executable to launch.")
+@click.option("--unity-scene", default=None, help="Override Unity scene name (default: scenario unity_scene or WarRoom).")
+@click.option("--unity-wait", default=15.0, show_default=True, type=float, help="Seconds to wait for Unity client connection.")
 def simulate(
     scenario_path: Path,
     exit_plan_path: Path,
@@ -279,16 +286,22 @@ def simulate(
     human_roles: tuple[str, ...],
     role_maps: tuple[str, ...],
     role_profiles: tuple[str, ...],
-    provider: str,
+    provider: str | None,
     model: str,
     use_llm_parse: bool,
     interactive: bool,
     dry_run: bool,
+    unity_bridge: bool,
+    unity_host: str,
+    unity_port: int,
+    unity_exec: Path | None,
+    unity_scene: str | None,
+    unity_wait: float,
 ) -> None:
     """Run an exit simulation and synthesize Lessons Learned & ToE evaluation."""
     effective_provider = "mock" if dry_run else provider
-    config = SimulatorConfig(llm_provider=effective_provider, llm_model=model)
-    llm = create_llm_provider(config)
+    config = SimulatorConfig(llm_provider=effective_provider or "mock", llm_model=model)
+    llm = create_llm_provider(config, provider_name=effective_provider)
 
     scenario = load_scenario(scenario_path)
     exit_plan = load_exit_plan(exit_plan_path, llm_provider=llm, use_llm=use_llm_parse)
@@ -310,6 +323,38 @@ def simulate(
         selected_human_roles = interactive_humans
         enrichments.update(interactive_enrichments)
 
+    if unity_scene:
+        scenario = scenario.model_copy(update={"unity_scene": unity_scene})
+
+    bridge: UnityBridgeServer | None = None
+    unity_proc = None
+    if unity_bridge:
+        bridge = UnityBridgeServer(
+            run_id="pending",
+            host=unity_host,
+            port=unity_port,
+            exit_plan=exit_plan,
+            contract=contract,
+        )
+        bridge.start()
+        console.print(
+            f"[cyan]Unity bridge listening on {bridge.ws_url} "
+            f"(HTTP: http://{unity_host}:{bridge.port}/health)[/cyan]"
+        )
+        if unity_exec is not None:
+            unity_proc = launch_unity_client(
+                unity_exec, bridge.ws_url, scene_name=scenario.unity_scene or "WarRoom"
+            )
+        if unity_wait > 0:
+            console.print(f"Waiting up to {unity_wait:.0f}s for Unity client...")
+            connected = bridge.wait_for_client(timeout=unity_wait)
+            if connected:
+                console.print("[green]Unity client connected.[/green]")
+            else:
+                console.print(
+                    "[yellow]No Unity client connected before timeout; continuing with terminal fallback.[/yellow]"
+                )
+
     engine = SimulationEngine(
         scenario=scenario,
         exit_plan=exit_plan,
@@ -319,14 +364,30 @@ def simulate(
         config=config,
         role_mappings=explicit_mappings,
         role_enrichments=enrichments,
+        event_observer=bridge.emit_event if bridge is not None else None,
     )
+    if bridge is not None:
+        bridge.run_id = engine.run_id
+        bridge.latest_state["run_id"] = engine.run_id
 
-    callback = (
+    terminal_cb = (
         _make_interactive_human_callback(exit_plan, contract)
         if interactive and not dry_run
         else None
     )
-    state = engine.run_all_ticks(human_callback=callback)
+    callback = (
+        bridge.make_human_input_callback(terminal_fallback=terminal_cb)
+        if bridge is not None
+        else terminal_cb
+    )
+
+    try:
+        state = engine.run_all_ticks(human_callback=callback)
+    finally:
+        if bridge is not None:
+            bridge.stop()
+        if unity_proc is not None and unity_proc.poll() is None:
+            unity_proc.terminate()
     report = Synthesizer().synthesize(
         run_id=state.run_id,
         scenario=scenario,

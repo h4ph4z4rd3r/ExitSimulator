@@ -86,7 +86,9 @@ class TestSimulationFlow(unittest.TestCase):
             self.assertGreater(len(parsed_toe.dimensions), 0)
 
     def test_openai_provider_requires_api_key_and_parses_structured_output(self) -> None:
-        with patch.dict(os.environ, {}, clear=True):
+        with patch("exit_simulator.llm.openai_provider.load_env_file"), patch.dict(
+            os.environ, {}, clear=True
+        ):
             with self.assertRaises(ValueError):
                 OpenAILLMProvider()
 

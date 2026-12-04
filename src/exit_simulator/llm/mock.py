@@ -38,12 +38,29 @@ class MockLLMProvider:
     ) -> T:
         if response_model is AgentTurnOutput:
             text = self.generate_text(system_prompt, messages, temperature=temperature)
+            low_prompt = system_prompt.lower()
+            emotion = "alert" if False else "concerned"
+            gesture = "explain"
+            scripted_action = None
+            if "security" in low_prompt:
+                emotion = "urgent"
+                gesture = "point_to_screen"
+                scripted_action = "highlight_security_dashboard"
+            elif "cio" in low_prompt:
+                emotion = "assertive"
+                gesture = "phone_call"
+            elif "bcm" in low_prompt:
+                emotion = "urgent"
+                gesture = "warning_hand"
             return AgentTurnOutput(
                 message=text,
                 addressed_to=["ALL"],
                 referenced_sections=["2.1 Exit Triggers", "2.2 Rollen & Verantwoordelijkheden (RACI)"],
                 proposed_decision="Follow Exit Plan escalation and continuity procedures.",
                 done_for_tick=True,
+                emotion=emotion,  # type: ignore[arg-type]
+                gesture=gesture,  # type: ignore[arg-type]
+                scripted_action=scripted_action,
             )  # type: ignore[return-value]
         if response_model is ExtractedExitPlanMetadata:
             return ExtractedExitPlanMetadata()  # type: ignore[return-value]

@@ -28,6 +28,7 @@ class EventTick(BaseModel):
     public_info: str
     orchestrator_only_info: str = ""
     inject_suggestions: list[str] = Field(default_factory=list)
+    scripted_actions: list[str] = Field(default_factory=list)
 
 
 class ResponsibleRole(BaseModel):
@@ -61,6 +62,10 @@ class Scenario(BaseModel):
     role_mappings: dict[str, str] = Field(
         default_factory=dict,
         description="Optional mapping from Exit Plan role names to scenario role names.",
+    )
+    unity_scene: str | None = Field(
+        default=None,
+        description="Optional Unity 3D scene name to load for this scenario.",
     )
 
     def all_role_names(self) -> list[str]:

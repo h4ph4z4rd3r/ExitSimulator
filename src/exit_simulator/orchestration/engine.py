@@ -20,6 +20,7 @@ from exit_simulator.models.simulation import (
 )
 
 HumanInputCallback = Callable[[str, EventTick, list[InteractionMessage]], str]
+SimulationEventObserver = Callable[[str, int, dict[str, Any]], None]
 
 
 def suggest_plan_to_scenario_mappings(
@@ -80,6 +81,7 @@ class SimulationEngine:
         role_mappings: dict[str, str] | None = None,
         role_enrichments: dict[str, dict[str, Any]] | None = None,
         include_unmapped_plan_roles: bool = False,
+        event_observer: SimulationEventObserver | None = None,
     ) -> None:
         self.scenario = scenario
         self.exit_plan = exit_plan
@@ -87,6 +89,7 @@ class SimulationEngine:
         self.llm = llm_provider
         self.config = config or SimulatorConfig()
         self.role_enrichments = role_enrichments or {}
+        self.event_observer = event_observer
 
         self.plan_to_scenario_map = suggest_plan_to_scenario_mappings(
             exit_plan, scenario, self.config
@@ -112,6 +115,11 @@ class SimulationEngine:
             role_assignments=assignments,
         )
         self.logger.save_state(self.state)
+
+    def _emit_event(self, event_type: str, tick: int, payload: dict[str, Any]) -> None:
+        """Notify an attached external observer (such as the Unity bridge) of simulation events."""
+        if self.event_observer is not None:
+            self.event_observer(event_type, tick, payload)
 
     @staticmethod
     def run_dir_name(run_id: str) -> str:
@@ -288,6 +296,11 @@ class SimulationEngine:
             lines.append("RELEVANT CONTRACT CLAUSES:")
             lines.extend(f"- {snippet}" for snippet in contract_snippets)
 
+        lines.append(
+            "EXPRESSIVE CUES: Set 'emotion' and 'gesture' to fit your role's tone, and optionally set "
+            "'scripted_action' if triggering a visual scene cue."
+        )
+
         return "\n".join(lines)
 
     def _match_relevant_assumptions(self, tick: EventTick) -> list[PlanAssumption]:
@@ -335,6 +348,23 @@ class SimulationEngine:
             content=f"[{tick.label}] {tick.public_info}",
         )
         self.logger.log_interaction(briefing)
+        self._emit_event(
+            "tick.start",
+            tick.tick,
+            {
+                "label": tick.label,
+                "sim_timestamp": tick.timestamp.isoformat(),
+                "public_info": tick.public_info,
+                "cif_status": self.state.cif_status,
+                "scripted_actions": list(tick.scripted_actions),
+            },
+        )
+        for action_id in tick.scripted_actions:
+            self._emit_event(
+                "scripted_action.trigger",
+                tick.tick,
+                {"action_id": action_id, "source": "scenario_tick"},
+            )
 
         turn = 1
         tick_messages: list[InteractionMessage] = [briefing]
@@ -344,6 +374,15 @@ class SimulationEngine:
                 break
 
             if assignment.controller == "human":
+                self._emit_event(
+                    "human.prompt_turn",
+                    tick.tick,
+                    {
+                        "role_name": assignment.role_name,
+                        "label": tick.label,
+                        "public_info": tick.public_info,
+                    },
+                )
                 if human_callback is not None:
                     response_text = human_callback(assignment.role_name, tick, tick_messages)
                 else:
@@ -358,6 +397,8 @@ class SimulationEngine:
                     sender=assignment.role_name,
                     recipients=["ALL"],
                     content=response_text,
+                    emotion="neutral",
+                    gesture="explain",
                 )
             else:
                 system_prompt = self.build_role_system_prompt(assignment.role_name)
@@ -376,10 +417,35 @@ class SimulationEngine:
                     recipients=agent_out.addressed_to,
                     content=agent_out.message,
                     referenced_plan_sections=agent_out.referenced_sections,
+                    emotion=agent_out.emotion,
+                    gesture=agent_out.gesture,
+                    scripted_action=agent_out.scripted_action,
                 )
 
             self.logger.log_interaction(msg)
             tick_messages.append(msg)
+            self._emit_event(
+                "avatar.speak",
+                tick.tick,
+                {
+                    "message_id": msg.event_id,
+                    "role_name": msg.sender,
+                    "controller": assignment.controller,
+                    "text": msg.content,
+                    "emotion": msg.emotion or "neutral",
+                    "gesture": msg.gesture or "explain",
+                    "look_at": msg.recipients,
+                    "referenced_sections": msg.referenced_plan_sections,
+                    "scripted_action": msg.scripted_action,
+                    "wait_for_ack": assignment.controller == "agent",
+                },
+            )
+            if msg.scripted_action:
+                self._emit_event(
+                    "scripted_action.trigger",
+                    tick.tick,
+                    {"action_id": msg.scripted_action, "source": msg.sender},
+                )
             turn += 1
 
         self.logger.log_finding(
@@ -434,10 +500,34 @@ class SimulationEngine:
 
     def run_all_ticks(self, human_callback: HumanInputCallback | None = None) -> SimulationState:
         """Execute every tick in the scenario timeline sequentially."""
+        self._emit_event(
+            "scene.load",
+            0,
+            {
+                "scene_name": self.scenario.unity_scene or "WarRoom",
+                "scenario_id": self.scenario.id,
+                "scenario_title": self.scenario.title,
+                "cif_status": self.state.cif_status,
+                "roles": [
+                    {
+                        "role_name": a.role_name,
+                        "category": a.category,
+                        "controller": a.controller,
+                        "character_profile": a.character_profile or "",
+                    }
+                    for a in self.state.role_assignments
+                ],
+            },
+        )
         for tick in self.scenario.event_timeline:
             self.run_tick(tick, human_callback=human_callback)
 
         self.state.status = "COMPLETED"
         self.logger.log_system(self.state.current_tick, "Simulation completed.")
         self.logger.save_state(self.state)
+        self._emit_event(
+            "simulation.complete",
+            self.state.current_tick,
+            {"run_id": self.run_id, "status": self.state.status, "cif_status": self.state.cif_status},
+        )
         return self.state
